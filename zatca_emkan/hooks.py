@@ -8,7 +8,7 @@ app_license = "mit"
 # Apps
 # ------------------
 
-# required_apps = []
+required_apps = ["erpnext", "ksa_compliance"]
 
 # Each item in the list will be shown as an app in the apps page
 # add_to_apps_screen = [
@@ -240,10 +240,15 @@ doc_events = {
 # 	"Logging DocType Name": 30  # days to retain logs
 # }
 
-import ksa_compliance.standard_doctypes.sales_invoice
-from zatca_emkan.zatca_emkan.override.sales_invoice import create_sales_invoice_additional_fields_doctype as csiafd
+# Replace ksa_compliance's Sales Invoice on_submit handler with ours (skips customers marked
+# "dont_send_to_zatca"). Frappe v16 serves hooks from the Redis cache, so this file is not
+# imported in every process: apply the patch at the start of every request and background job too.
+from zatca_emkan.zatca_emkan.override.sales_invoice import apply_patches
 
-ksa_compliance.standard_doctypes.sales_invoice.create_sales_invoice_additional_fields_doctype = csiafd
+apply_patches()
+
+before_request = ["zatca_emkan.zatca_emkan.override.sales_invoice.apply_patches"]
+before_job = ["zatca_emkan.zatca_emkan.override.sales_invoice.apply_patches"]
 
 
 fixtures = [
